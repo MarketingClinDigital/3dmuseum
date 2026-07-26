@@ -32,6 +32,18 @@ function GlbModel({
   const clonedScene = useMemo(() => scene.clone(true), [scene])
 
   useEffect(() => {
+    // Centralizar o modelo 3D em relação ao seu próprio centro para alinhar com o pedestal/transformador
+    const box = new THREE.Box3().setFromObject(clonedScene)
+    const center = new THREE.Vector3()
+    const size = new THREE.Vector3()
+    box.getCenter(center)
+    box.getSize(size)
+
+    // Desloca o modelo para que seu centro fique no (0, size.y/2, 0)
+    clonedScene.position.x -= center.x
+    clonedScene.position.y -= box.min.y // Coloca a base exatamente no chão/pedestal
+    clonedScene.position.z -= center.z
+
     let triangles = 0
     const materialSet = new Set<string>()
 

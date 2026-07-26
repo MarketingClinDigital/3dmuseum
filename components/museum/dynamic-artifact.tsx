@@ -23,6 +23,15 @@ function GlbModel({
   const clonedScene = useMemo(() => scene.clone(true), [scene])
 
   useEffect(() => {
+    // Centralizar a geometria do modelo 3D para assentar corretamente na base
+    const box = new THREE.Box3().setFromObject(clonedScene)
+    const center = new THREE.Vector3()
+    box.getCenter(center)
+
+    clonedScene.position.x -= center.x
+    clonedScene.position.y -= box.min.y
+    clonedScene.position.z -= center.z
+
     clonedScene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = shadowsEnabled
