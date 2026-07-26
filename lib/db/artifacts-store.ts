@@ -2,8 +2,13 @@ import fs from "fs"
 import path from "path"
 import { MuseumArtifact } from "@/lib/types/artifact"
 
-const DATA_DIR = path.join(process.cwd(), "public", "uploads")
-const DB_FILE = path.join(process.cwd(), "lib", "data", "artifacts.json")
+const isVercel = !!process.env.VERCEL
+const DATA_DIR = isVercel
+  ? path.join("/tmp", "uploads")
+  : path.join(process.cwd(), "public", "uploads")
+const DB_FILE = isVercel
+  ? path.join("/tmp", "artifacts.json")
+  : path.join(process.cwd(), "lib", "data", "artifacts.json")
 
 // Initial fallback/default artifacts
 const DEFAULT_ARTIFACTS: MuseumArtifact[] = [
@@ -46,6 +51,17 @@ function ensureStorageDir() {
     fs.mkdirSync(dbDir, { recursive: true })
   }
   if (!fs.existsSync(DB_FILE)) {
+    // Se o arquivo original de dados existir em lib/data/artifacts.json, copiar dele
+    const originalDb = path.join(process.cwd(), "lib", "data", "artifacts.json")
+    if (fs.existsSync(originalDb)) {
+      try {
+        const content = fs.readFileSync(originalDb, "utf-8")
+        fs.writeFileSync(DB_FILE, content)
+        return
+      } catch (e) {
+        // fallback
+      }
+    }
     fs.writeFileSync(DB_FILE, JSON.stringify([], null, 2))
   }
 }

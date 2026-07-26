@@ -38,14 +38,19 @@ export async function POST(request: Request) {
       }
     }
 
-    // Security & File Name Normalization
     const sanitizedFilename = file.name
       .toLowerCase()
       .replace(/[^a-z0-9._-]/g, "_")
       .replace(/_+/g, "_")
     const filename = `${Date.now()}_${sanitizedFilename}`
 
-    const uploadsDir = path.join(process.cwd(), "public", "uploads")
+    // Em ambientes serverless (Vercel), a pasta /public/uploads não é gravável no sistema de arquivos estático.
+    // Usamos a pasta /tmp temporária do sistema operacional.
+    const isVercel = !!process.env.VERCEL
+    const uploadsDir = isVercel
+      ? path.join("/tmp", "uploads")
+      : path.join(process.cwd(), "public", "uploads")
+
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true })
     }
@@ -53,7 +58,7 @@ export async function POST(request: Request) {
     const filePath = path.join(uploadsDir, filename)
     fs.writeFileSync(filePath, buffer)
 
-    const publicUrl = `/uploads/${filename}`
+    const publicUrl = isVercel ? `/api/uploads/${filename}` : `/uploads/${filename}`
 
     return NextResponse.json({
       url: publicUrl,
