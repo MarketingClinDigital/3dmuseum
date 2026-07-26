@@ -158,18 +158,20 @@ export default function MuseumExperience() {
         />
       </Canvas>
 
-      {/* Admin Link Button */}
-      <div className="absolute top-4 left-4 z-20">
-        <a
-          href="/admin"
-          className="px-3 py-1.5 text-xs font-medium bg-card/90 text-card-foreground border border-border hover:bg-card rounded-lg backdrop-blur-md transition-colors flex items-center gap-1.5 shadow-lg"
-        >
-          <ShieldCheck className="h-4 w-4 text-primary" /> Admin Acervo 3D
-        </a>
-      </div>
+      {/* Admin Link Button (when tour is not locked) */}
+      {!locked && (
+        <div className="absolute top-4 left-4 z-50">
+          <a
+            href="/admin"
+            className="px-3.5 py-2 text-xs font-semibold bg-card/90 text-card-foreground border border-border hover:bg-card rounded-lg backdrop-blur-md transition-colors flex items-center gap-1.5 shadow-lg"
+          >
+            <ShieldCheck className="h-4 w-4 text-primary" /> 3D Collection Admin Panel
+          </a>
+        </div>
+      )}
 
-      {/* Touch Controls Overlay for Mobile Navigation */}
-      {isMobile && locked && !inspectingArtifact && (
+      {/* Touch & Button Controls Overlay during Active Tour */}
+      {locked && !inspectingArtifact && (
         <TouchControls
           onMove={setTouchMove}
           onRotate={handleTouchRotate}
@@ -213,7 +215,7 @@ export default function MuseumExperience() {
                 <kbd className="px-2 py-0.5 bg-secondary border border-border rounded font-mono text-[11px] text-secondary-foreground shadow-sm">
                   E
                 </kbd>
-                Pressione E para examinar o modelo 3D
+                Press E to examine 3D model & details
               </span>
             </div>
           </div>
@@ -223,10 +225,10 @@ export default function MuseumExperience() {
       {/* Controls Hint (Desktop only) */}
       {locked && !isMobile && !inspectingArtifact && (
         <div className="pointer-events-none absolute right-4 top-4 rounded-lg border border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground backdrop-blur-md z-10">
-          <span className="font-mono font-medium text-card-foreground">W A S D</span> mover ·{" "}
-          <span className="font-mono font-medium text-card-foreground">Mouse</span> olhar ·{" "}
-          <span className="font-mono font-medium text-card-foreground">E</span> examinar ·{" "}
-          <span className="font-mono font-medium text-card-foreground">ESC</span> sair
+          <span className="font-mono font-medium text-card-foreground">W A S D</span> move ·{" "}
+          <span className="font-mono font-medium text-card-foreground">Mouse</span> look around ·{" "}
+          <span className="font-mono font-medium text-card-foreground">E</span> examine ·{" "}
+          <span className="font-mono font-medium text-card-foreground">ESC</span> release
         </div>
       )}
 
@@ -270,13 +272,13 @@ function StartOverlay({
     >
       <div className="mx-auto max-w-md w-full rounded-2xl border border-border bg-card p-6 sm:p-8 text-center shadow-2xl">
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Museu Virtual 3D
+          Virtual 3D Museum
         </p>
         <h1 className="mt-2 text-2xl font-semibold text-card-foreground text-balance">
-          Galeria de Arte Moderna
+          Modern Art Gallery
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground text-pretty">
-          Explore a coleção de esculturas em primeira pessoa. Caminhe pela galeria, aproxime-se das obras e examine os modelos 3D em detalhes.
+          Explore a sculpture collection in first-person view. Walk through the gallery, approach the artworks, and examine 3D models in detail.
         </p>
 
         <div className="mt-6 space-y-3 text-left">
@@ -284,30 +286,30 @@ function StartOverlay({
             <>
               <Row
                 icon={<Smartphone className="h-4 w-4 text-primary" />}
-                label="Navegação otimizada para celular / touch"
+                label="Touch & mobile optimized navigation"
               />
               <Row
                 icon={<Move className="h-4 w-4 text-primary" />}
-                label="Use o Joystick virtual (canto inferior esquerdo) para andar"
+                label="Use Virtual Joystick or Buttons on the left to move"
               />
               <Row
                 icon={<Eye className="h-4 w-4 text-primary" />}
-                label="Arraste o dedo na tela para olhar ao redor e toque em 'Examinar 3D'"
+                label="Use Rotation Wheel or Drag screen on the right to look around"
               />
             </>
           ) : (
             <>
               <Row
                 icon={<MousePointerClick className="h-4 w-4 text-primary" />}
-                label="Clique em qualquer lugar para começar a explorar"
+                label="Click anywhere on the screen to start exploring"
               />
               <Row
                 icon={<Keyboard className="h-4 w-4 text-primary" />}
-                label="Use W A S D para andar e o mouse para olhar em volta"
+                label="Use W A S D to move around and mouse to look around"
               />
               <Row
                 icon={<Eye className="h-4 w-4 text-primary" />}
-                label="Pressione E perto de uma obra para examinar detalhes e áudio"
+                label="Press E when close to examine details and audio"
               />
             </>
           )}
@@ -321,7 +323,7 @@ function StartOverlay({
             }}
             className="w-full rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
           >
-            {isMobile ? "Toque aqui para Entrar no Museu" : "Clique em qualquer lugar para entrar"}
+            {isMobile ? "Tap here to Enter Museum" : "Click anywhere to enter"}
           </button>
 
           <a
@@ -329,7 +331,7 @@ function StartOverlay({
             onClick={(e) => e.stopPropagation()}
             className="flex items-center justify-center gap-2 rounded-lg border border-border bg-secondary/80 px-4 py-2.5 text-xs font-medium text-secondary-foreground hover:bg-secondary transition-colors"
           >
-            <ShieldCheck className="h-4 w-4 text-primary" /> Painel Admin de Obras 3D
+            <ShieldCheck className="h-4 w-4 text-primary" /> Manage 3D Artifacts (Admin Panel)
           </a>
         </div>
       </div>

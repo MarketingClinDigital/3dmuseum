@@ -231,7 +231,7 @@ export default function AdminAcervoPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-                Passcode
+                Admin Passcode
               </label>
               <input
                 type="password"
@@ -249,6 +249,13 @@ export default function AdminAcervoPage() {
             >
               Access Dashboard
             </button>
+
+            <a
+              href="/"
+              className="w-full py-2.5 px-4 bg-secondary text-secondary-foreground font-medium rounded-lg text-xs hover:bg-secondary/80 transition-colors flex items-center justify-center gap-2 border border-border"
+            >
+              <ArrowLeft className="h-4 w-4" /> Back to 3D Museum / Tour
+            </a>
           </form>
         </div>
       </div>
@@ -268,9 +275,9 @@ export default function AdminAcervoPage() {
         <div className="flex items-center gap-3">
           <a
             href="/"
-            className="px-4 py-2 text-xs font-medium bg-secondary text-secondary-foreground rounded-lg border border-border hover:bg-secondary/80 transition-colors flex items-center gap-2"
+            className="px-4 py-2 text-xs font-semibold bg-primary text-primary-foreground rounded-lg border border-primary/20 hover:opacity-90 transition-opacity flex items-center gap-2 shadow-md"
           >
-            <ArrowLeft className="h-4 w-4" /> Back to Museum
+            <ArrowLeft className="h-4 w-4" /> Back to 3D Tour
           </a>
           {!isEditing && (
             <button

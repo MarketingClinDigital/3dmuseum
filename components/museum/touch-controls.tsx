@@ -1,7 +1,9 @@
 "use client"
 
 import React, { useRef, useState, useEffect } from "react"
-import { Eye, LogOut } from "lucide-react"
+import { Eye, LogOut, ShieldCheck, Gamepad2, Disc } from "lucide-react"
+import { ButtonNavigation } from "./button-navigation"
+import { RotationWheel } from "./rotation-wheel"
 
 interface TouchControlsProps {
   onMove: (move: { x: number; y: number }) => void
@@ -20,6 +22,9 @@ export function TouchControls({
   hasActiveArtwork,
   activeArtworkTitle,
 }: TouchControlsProps) {
+  // Control Mode: 'joystick' or 'buttons'
+  const [controlMode, setControlMode] = useState<"joystick" | "buttons">("joystick")
+
   // Joystick state
   const joystickContainerRef = useRef<HTMLDivElement>(null)
   const [joystickActive, setJoystickActive] = useState(false)
@@ -27,7 +32,7 @@ export function TouchControls({
   const joystickTouchIdRef = useRef<number | null>(null)
   const joystickCenterRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
 
-  // Touch look state
+  // Touch look state (for dragging upper/right screen)
   const lookTouchIdRef = useRef<number | null>(null)
   const lastLookPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
 
@@ -65,7 +70,7 @@ export function TouchControls({
 
     setJoystickPos({ x: posX, y: posY })
 
-    // Normalized move vector: x (-1 to +1), y (-1 backward, +1 forward)
+    // Normalized move vector
     const normalizedX = posX / maxRadius
     const normalizedY = -(posY / maxRadius)
 
@@ -80,6 +85,7 @@ export function TouchControls({
 
         // Joystick update
         if (
+          controlMode === "joystick" &&
           touch.identifier === joystickTouchIdRef.current &&
           joystickContainerRef.current
         ) {
@@ -130,7 +136,7 @@ export function TouchControls({
       window.removeEventListener("touchend", handleTouchEnd)
       window.removeEventListener("touchcancel", handleTouchEnd)
     }
-  }, [onMove, onRotate])
+  }, [onMove, onRotate, controlMode])
 
   // Look Zone Touch Start
   const handleLookStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -143,68 +149,116 @@ export function TouchControls({
   }
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-30 select-none overflow-hidden touch-none">
-      {/* Right side Touch Look Zone */}
+    <div className="pointer-events-none absolute inset-0 z-40 select-none overflow-hidden touch-none">
+      {/* Upper Right Touch Look Drag Zone */}
       <div
-        className="pointer-events-auto absolute right-0 top-0 h-full w-1/2"
+        className="pointer-events-auto absolute right-0 top-16 h-1/2 w-full sm:w-1/2"
         onTouchStart={handleLookStart}
       />
 
-      {/* Top Left Look Overlay Hint */}
-      <div className="pointer-events-none absolute top-4 left-4 rounded-lg bg-black/40 px-3 py-1.5 text-[11px] text-white/80 backdrop-blur-md border border-white/10">
-        Arraste a tela para olhar ao redor
-      </div>
-
-      {/* Exit / Menu Button */}
-      {onExit && (
-        <button
-          onClick={onExit}
-          className="pointer-events-auto absolute top-4 right-4 flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/60 px-3 py-2 text-xs font-medium text-white backdrop-blur-md active:bg-black/80 transition-colors shadow-lg"
+      {/* Top Header Bar during active tour */}
+      <div className="pointer-events-auto absolute top-4 left-4 right-4 flex items-center justify-between z-50">
+        {/* Admin Link Button */}
+        <a
+          href="/admin"
+          className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/70 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md hover:bg-black/90 transition-colors shadow-xl"
         >
-          <LogOut className="h-4 w-4" />
-          <span>Sair</span>
-        </button>
-      )}
+          <ShieldCheck className="h-4 w-4 text-primary" />
+          <span>Admin Panel</span>
+        </a>
 
-      {/* Bottom Left Virtual Joystick */}
-      <div className="pointer-events-auto absolute bottom-8 left-6 flex items-center justify-center">
-        <div
-          ref={joystickContainerRef}
-          onTouchStart={handleJoystickStart}
-          className="relative flex h-32 w-32 items-center justify-center rounded-full border-2 border-white/40 bg-black/30 backdrop-blur-md shadow-2xl"
-        >
-          {/* Inner Knob */}
-          <div
-            className={`h-12 w-12 rounded-full border border-white/60 bg-white/40 shadow-inner transition-transform duration-75 ${
-              joystickActive ? "scale-110 bg-white/70" : ""
-            }`}
-            style={{
-              transform: `translate(${joystickPos.x}px, ${joystickPos.y}px)`,
-            }}
-          />
-          <div className="pointer-events-none absolute text-[10px] uppercase font-bold text-white/40 tracking-wider">
-            Andar
+        {/* Right Action Group: Mode Switcher & Exit */}
+        <div className="flex items-center gap-2">
+          {/* Mode Switcher: Joystick vs Buttons */}
+          <div className="flex rounded-lg border border-white/20 bg-black/60 p-0.5 backdrop-blur-md">
+            <button
+              onClick={() => setControlMode("joystick")}
+              className={`flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                controlMode === "joystick"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "text-white/70 hover:text-white"
+              }`}
+              title="Joystick Mode"
+            >
+              <Disc className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Joystick</span>
+            </button>
+            <button
+              onClick={() => setControlMode("buttons")}
+              className={`flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                controlMode === "buttons"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "text-white/70 hover:text-white"
+              }`}
+              title="Button Navigation (D-Pad)"
+            >
+              <Gamepad2 className="h-3.5 w-3.5" />
+              <span>Buttons</span>
+            </button>
           </div>
+
+          {/* Exit / Menu Button */}
+          {onExit && (
+            <button
+              onClick={onExit}
+              className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/60 px-3 py-2 text-xs font-medium text-white backdrop-blur-md active:bg-black/80 transition-colors shadow-lg"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Exit</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Bottom Action Button for Examining Artwork on Mobile */}
-      {hasActiveArtwork && onExamine && (
-        <div className="pointer-events-auto absolute bottom-8 right-6 flex flex-col items-end gap-2">
-          {activeArtworkTitle && (
-            <div className="max-w-[180px] rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white/90 truncate backdrop-blur-sm border border-white/10">
-              {activeArtworkTitle}
-            </div>
-          )}
-          <button
-            onClick={onExamine}
-            className="flex items-center gap-2 rounded-full border border-primary/40 bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-2xl active:scale-95 transition-transform"
+      {/* Movement Controls (Bottom Left) */}
+      <div className="pointer-events-auto absolute bottom-6 left-5">
+        {controlMode === "joystick" ? (
+          <div
+            ref={joystickContainerRef}
+            onTouchStart={handleJoystickStart}
+            className="relative flex h-32 w-32 items-center justify-center rounded-full border-2 border-white/40 bg-black/40 backdrop-blur-md shadow-2xl"
           >
-            <Eye className="h-5 w-5" />
-            <span>Examinar 3D</span>
-          </button>
-        </div>
-      )}
+            {/* Inner Knob */}
+            <div
+              className={`h-12 w-12 rounded-full border border-white/60 bg-white/40 shadow-inner transition-transform duration-75 ${
+                joystickActive ? "scale-110 bg-white/70" : ""
+              }`}
+              style={{
+                transform: `translate(${joystickPos.x}px, ${joystickPos.y}px)`,
+              }}
+            />
+            <div className="pointer-events-none absolute text-[10px] uppercase font-bold text-white/40 tracking-wider">
+              Move
+            </div>
+          </div>
+        ) : (
+          <ButtonNavigation onMove={onMove} onRotate={onRotate} />
+        )}
+      </div>
+
+      {/* Rotation Wheel & Examine Button (Bottom Right) */}
+      <div className="pointer-events-auto absolute bottom-6 right-5 flex items-end gap-3">
+        {/* Right Side Rotation Wheel for View Look */}
+        <RotationWheel onRotate={onRotate} />
+
+        {/* Action Button for Examining Artwork */}
+        {hasActiveArtwork && onExamine && (
+          <div className="flex flex-col items-end gap-2">
+            {activeArtworkTitle && (
+              <div className="max-w-[160px] rounded-md bg-black/75 px-2.5 py-1 text-[11px] font-medium text-white/90 truncate backdrop-blur-sm border border-white/10 shadow-md">
+                {activeArtworkTitle}
+              </div>
+            )}
+            <button
+              onClick={onExamine}
+              className="flex items-center gap-2 rounded-full border border-primary/40 bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-2xl active:scale-95 transition-transform"
+            >
+              <Eye className="h-5 w-5" />
+              <span>Examine 3D</span>
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
