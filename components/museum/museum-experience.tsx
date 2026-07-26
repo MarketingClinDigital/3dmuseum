@@ -1,19 +1,39 @@
 "use client"
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Canvas } from "@react-three/fiber"
 import { Gallery } from "./gallery"
 import { Player } from "./player"
 import { ARTWORKS } from "./artworks"
 import { MuseumArtifact } from "@/lib/types/artifact"
 import { InspectionModal } from "./inspection-modal"
-import { MousePointerClick, Keyboard, Info, Eye, ShieldCheck } from "lucide-react"
+import { TouchControls } from "./touch-controls"
+import { MousePointerClick, Keyboard, Info, Eye, ShieldCheck, Smartphone, Move } from "lucide-react"
 
 export default function MuseumExperience() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
   const [dynamicArtifacts, setDynamicArtifacts] = useState<MuseumArtifact[]>([])
   const [inspectingArtifact, setInspectingArtifact] = useState<MuseumArtifact | null>(null)
+  const [isMobile, setIsMobile] = useState(false)
+
+  // Touch controls state
+  const [touchMove, setTouchMove] = useState({ x: 0, y: 0 })
+  const touchRotateRef = useRef({ x: 0, y: 0 })
+
+  // Detect mobile / touch capability
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(
+        window.innerWidth <= 768 ||
+          "ontouchstart" in window ||
+          (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0)
+      )
+    }
+    checkMobile()
+    window.addEventListener("resize", checkMobile)
+    return () => window.removeEventListener("resize", checkMobile)
+  }, [])
 
   // Fetch published dynamic 3D artifacts from server
   useEffect(() => {
@@ -57,55 +77,64 @@ export default function MuseumExperience() {
     return null
   }, [activeId, dynamicArtifacts])
 
+  // Trigger 3D inspection modal
+  const handleInspect = useCallback(() => {
+    if (!activeArt) return
+    if (activeArt.isDynamic && activeArt.fullData) {
+      setInspectingArtifact(activeArt.fullData)
+    } else {
+      const staticFull: MuseumArtifact = {
+        id: activeArt.id,
+        title: activeArt.title,
+        description: activeArt.description,
+        author: activeArt.artist,
+        historical_period: activeArt.year,
+        origin: "Permanent Collection",
+        material: activeArt.medium,
+        real_dimensions: "Standard",
+        inventory_number: `INV-${activeArt.id.toUpperCase()}`,
+        category: "Sculpture",
+        model_url: "",
+        position_x: 0,
+        position_y: 1.4,
+        position_z: 0,
+        rotation_x: 0,
+        rotation_y: 0,
+        rotation_z: 0,
+        scale_x: 1,
+        scale_y: 1,
+        scale_z: 1,
+        display_type: "pedestal",
+        shadows_enabled: true,
+        light_intensity: 4,
+        status: "published",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }
+      setInspectingArtifact(staticFull)
+    }
+    document.exitPointerLock?.()
+  }, [activeArt])
+
   // Keydown listener for 'E' key to open 3D inspection modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.key === "e" || e.key === "E") && activeArt && locked) {
-        if (activeArt.isDynamic && activeArt.fullData) {
-          setInspectingArtifact(activeArt.fullData)
-          document.exitPointerLock?.()
-        } else {
-          // Convert static artwork to MuseumArtifact for inspection modal
-          const staticFull: MuseumArtifact = {
-            id: activeArt.id,
-            title: activeArt.title,
-            description: activeArt.description,
-            author: activeArt.artist,
-            historical_period: activeArt.year,
-            origin: "Permanent Collection",
-            material: activeArt.medium,
-            real_dimensions: "Standard",
-            inventory_number: `INV-${activeArt.id.toUpperCase()}`,
-            category: "Sculpture",
-            model_url: "",
-            position_x: 0,
-            position_y: 1.4,
-            position_z: 0,
-            rotation_x: 0,
-            rotation_y: 0,
-            rotation_z: 0,
-            scale_x: 1,
-            scale_y: 1,
-            scale_z: 1,
-            display_type: "pedestal",
-            shadows_enabled: true,
-            light_intensity: 4,
-            status: "published",
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          }
-          setInspectingArtifact(staticFull)
-          document.exitPointerLock?.()
-        }
+        handleInspect()
       }
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [activeArt, locked])
+  }, [activeArt, locked, handleInspect])
 
   const handleActiveChange = useCallback((id: string | null) => setActiveId(id), [])
   const handleLockChange = useCallback((l: boolean) => setLocked(l), [])
+
+  const handleTouchRotate = useCallback((delta: { x: number; y: number }) => {
+    touchRotateRef.current.x += delta.x
+    touchRotateRef.current.y += delta.y
+  }, [])
 
   return (
     <div className="relative h-screen w-full overflow-hidden bg-[#c9c4ba]">
@@ -121,6 +150,9 @@ export default function MuseumExperience() {
         </Suspense>
         <Player
           dynamicArtifacts={dynamicArtifacts}
+          touchMove={touchMove}
+          touchRotateRef={touchRotateRef}
+          isMobile={isMobile}
           onActiveChange={handleActiveChange}
           onLockChange={handleLockChange}
         />
@@ -136,16 +168,28 @@ export default function MuseumExperience() {
         </a>
       </div>
 
-      {/* Central Crosshair */}
-      {locked && !inspectingArtifact && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      {/* Touch Controls Overlay for Mobile Navigation */}
+      {isMobile && locked && !inspectingArtifact && (
+        <TouchControls
+          onMove={setTouchMove}
+          onRotate={handleTouchRotate}
+          onExamine={activeArt ? handleInspect : undefined}
+          onExit={() => setLocked(false)}
+          hasActiveArtwork={!!activeArt}
+          activeArtworkTitle={activeArt?.title}
+        />
+      )}
+
+      {/* Central Crosshair (Desktop only) */}
+      {locked && !isMobile && !inspectingArtifact && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
           <div className="h-1.5 w-1.5 rounded-full bg-foreground/70 ring-2 ring-background/50" />
         </div>
       )}
 
-      {/* Information Panel & Press E to examine */}
-      {locked && activeArt && !inspectingArtifact && (
-        <div className="pointer-events-none absolute bottom-6 left-1/2 w-[min(92vw,540px)] -translate-x-1/2">
+      {/* Information Panel (Desktop view) */}
+      {locked && !isMobile && activeArt && !inspectingArtifact && (
+        <div className="pointer-events-none absolute bottom-6 left-1/2 w-[min(92vw,540px)] -translate-x-1/2 z-10">
           <div className="rounded-xl border border-border bg-card/90 p-5 shadow-2xl backdrop-blur-md">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -169,25 +213,30 @@ export default function MuseumExperience() {
                 <kbd className="px-2 py-0.5 bg-secondary border border-border rounded font-mono text-[11px] text-secondary-foreground shadow-sm">
                   E
                 </kbd>
-                Press E to examine 3D model & details
+                Pressione E para examinar o modelo 3D
               </span>
             </div>
           </div>
         </div>
       )}
 
-      {/* Controls Hint */}
-      {locked && !inspectingArtifact && (
-        <div className="pointer-events-none absolute right-4 top-4 rounded-lg border border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground backdrop-blur-md">
-          <span className="font-mono font-medium text-card-foreground">W A S D</span> move ·{" "}
-          <span className="font-mono font-medium text-card-foreground">Mouse</span> look around ·{" "}
-          <span className="font-mono font-medium text-card-foreground">E</span> examine ·{" "}
-          <span className="font-mono font-medium text-card-foreground">ESC</span> release
+      {/* Controls Hint (Desktop only) */}
+      {locked && !isMobile && !inspectingArtifact && (
+        <div className="pointer-events-none absolute right-4 top-4 rounded-lg border border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground backdrop-blur-md z-10">
+          <span className="font-mono font-medium text-card-foreground">W A S D</span> mover ·{" "}
+          <span className="font-mono font-medium text-card-foreground">Mouse</span> olhar ·{" "}
+          <span className="font-mono font-medium text-card-foreground">E</span> examinar ·{" "}
+          <span className="font-mono font-medium text-card-foreground">ESC</span> sair
         </div>
       )}
 
       {/* Start Overlay */}
-      {!locked && !inspectingArtifact && <StartOverlay />}
+      {!locked && !inspectingArtifact && (
+        <StartOverlay
+          isMobile={isMobile}
+          onEnter={() => setLocked(true)}
+        />
+      )}
 
       {/* 3D Inspection Modal */}
       {inspectingArtifact && (
@@ -200,40 +249,87 @@ export default function MuseumExperience() {
   )
 }
 
-function StartOverlay() {
+function StartOverlay({
+  isMobile,
+  onEnter,
+}: {
+  isMobile: boolean
+  onEnter: () => void
+}) {
+  const handleOverlayClick = () => {
+    if (isMobile) {
+      onEnter()
+    }
+  }
+
   return (
     <div
       id="enter-museum"
-      className="absolute inset-0 flex cursor-pointer items-center justify-center bg-background/70 backdrop-blur-sm"
+      onClick={handleOverlayClick}
+      className="absolute inset-0 flex cursor-pointer items-center justify-center bg-background/75 backdrop-blur-sm z-40 p-4"
     >
-      <div className="mx-4 max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-2xl">
+      <div className="mx-auto max-w-md w-full rounded-2xl border border-border bg-card p-6 sm:p-8 text-center shadow-2xl">
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Virtual Museum
+          Museu Virtual 3D
         </p>
         <h1 className="mt-2 text-2xl font-semibold text-card-foreground text-balance">
-          Modern Art Gallery
+          Galeria de Arte Moderna
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground text-pretty">
-          Explore a sculpture collection in first-person view. Walk through the gallery, approach the artworks, and press E to examine 3D models in detail.
+          Explore a coleção de esculturas em primeira pessoa. Caminhe pela galeria, aproxime-se das obras e examine os modelos 3D em detalhes.
         </p>
 
         <div className="mt-6 space-y-3 text-left">
-          <Row icon={<MousePointerClick className="h-4 w-4" />} label="Click anywhere on the screen to start exploring" />
-          <Row icon={<Keyboard className="h-4 w-4" />} label="Use W A S D to move around" />
-          <Row icon={<Eye className="h-4 w-4" />} label="Press E when close to examine details and audio" />
+          {isMobile ? (
+            <>
+              <Row
+                icon={<Smartphone className="h-4 w-4 text-primary" />}
+                label="Navegação otimizada para celular / touch"
+              />
+              <Row
+                icon={<Move className="h-4 w-4 text-primary" />}
+                label="Use o Joystick virtual (canto inferior esquerdo) para andar"
+              />
+              <Row
+                icon={<Eye className="h-4 w-4 text-primary" />}
+                label="Arraste o dedo na tela para olhar ao redor e toque em 'Examinar 3D'"
+              />
+            </>
+          ) : (
+            <>
+              <Row
+                icon={<MousePointerClick className="h-4 w-4 text-primary" />}
+                label="Clique em qualquer lugar para começar a explorar"
+              />
+              <Row
+                icon={<Keyboard className="h-4 w-4 text-primary" />}
+                label="Use W A S D para andar e o mouse para olhar em volta"
+              />
+              <Row
+                icon={<Eye className="h-4 w-4 text-primary" />}
+                label="Pressione E perto de uma obra para examinar detalhes e áudio"
+              />
+            </>
+          )}
         </div>
 
         <div className="mt-6 flex flex-col gap-2.5">
-          <p className="rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-md">
-            Click anywhere on the screen to enter
-          </p>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              onEnter()
+            }}
+            className="w-full rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
+          >
+            {isMobile ? "Toque aqui para Entrar no Museu" : "Clique em qualquer lugar para entrar"}
+          </button>
 
           <a
             href="/admin"
             onClick={(e) => e.stopPropagation()}
             className="flex items-center justify-center gap-2 rounded-lg border border-border bg-secondary/80 px-4 py-2.5 text-xs font-medium text-secondary-foreground hover:bg-secondary transition-colors"
           >
-            <ShieldCheck className="h-4 w-4 text-primary" /> Manage 3D Artifacts (Admin Panel)
+            <ShieldCheck className="h-4 w-4 text-primary" /> Painel Admin de Obras 3D
           </a>
         </div>
       </div>
@@ -251,3 +347,4 @@ function Row({ icon, label }: { icon: React.ReactNode; label: string }) {
     </div>
   )
 }
+

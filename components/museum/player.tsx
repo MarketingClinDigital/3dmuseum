@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef } from "react"
 import { useFrame, useThree } from "@react-three/fiber"
 import { PointerLockControls } from "@react-three/drei"
-import { Vector3 } from "three"
-import type { PointerLockControls as PointerLockControlsImpl } from "three-stdlib"
+import { Euler, Vector3 } from "three"
 import { ARTWORKS } from "./artworks"
 import { MuseumArtifact } from "@/lib/types/artifact"
 
 const SPEED = 4.2
+const TOUCH_LOOK_SPEED = 0.004
 const PLAYER_RADIUS = 0.4
 const PEDESTAL_RADIUS = 0.75
 const BOUND_X = 7.3
@@ -57,14 +57,20 @@ function useKeyboard() {
 
 export function Player({
   dynamicArtifacts = [],
+  touchMove = { x: 0, y: 0 },
+  touchRotateRef,
+  isMobile = false,
   onActiveChange,
   onLockChange,
 }: {
   dynamicArtifacts?: MuseumArtifact[]
+  touchMove?: { x: number; y: number }
+  touchRotateRef?: React.MutableRefObject<{ x: number; y: number }>
+  isMobile?: boolean
   onActiveChange: (id: string | null) => void
   onLockChange: (locked: boolean) => void
 }) {
-  const controlsRef = useRef<PointerLockControlsImpl>(null)
+  const controlsRef = useRef<React.ComponentRef<typeof PointerLockControls>>(null)
   const { camera } = useThree()
   const keys = useKeyboard()
 
@@ -73,11 +79,26 @@ export function Player({
   const move = useMemo(() => new Vector3(), [])
   const lastActive = useRef<string | null>(null)
 
+  const euler = useMemo(() => new Euler(0, 0, 0, "YXZ"), [])
+
   useEffect(() => {
     camera.position.set(0, EYE_HEIGHT, 18)
+    camera.rotation.order = "YXZ"
   }, [camera])
 
   useFrame((_, delta) => {
+    // Handle touch look rotation if on mobile
+    if (isMobile && touchRotateRef && (touchRotateRef.current.x !== 0 || touchRotateRef.current.y !== 0)) {
+      euler.setFromQuaternion(camera.quaternion)
+      euler.y -= touchRotateRef.current.x * TOUCH_LOOK_SPEED
+      euler.x -= touchRotateRef.current.y * TOUCH_LOOK_SPEED
+      euler.x = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, euler.x))
+      camera.quaternion.setFromEuler(euler)
+
+      // Consume touch rotation delta
+      touchRotateRef.current = { x: 0, y: 0 }
+    }
+
     const k = keys.current
 
     // Horizontal direction based on camera orientation
@@ -87,10 +108,17 @@ export function Player({
     rightVec.crossVectors(forwardVec, camera.up).normalize()
 
     move.set(0, 0, 0)
+    // Keyboard inputs
     if (k.forward) move.add(forwardVec)
     if (k.backward) move.sub(forwardVec)
     if (k.right) move.add(rightVec)
     if (k.left) move.sub(rightVec)
+
+    // Touch joystick inputs (x: left/right, y: forward/backward)
+    if (touchMove.x !== 0 || touchMove.y !== 0) {
+      move.addScaledVector(rightVec, touchMove.x)
+      move.addScaledVector(forwardVec, touchMove.y)
+    }
 
     if (move.lengthSq() > 0) {
       move.normalize().multiplyScalar(SPEED * delta)
@@ -158,6 +186,10 @@ export function Player({
       onActiveChange(nearestId)
     }
   })
+
+  if (isMobile) {
+    return null
+  }
 
   return (
     <PointerLockControls
