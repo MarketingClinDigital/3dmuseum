@@ -156,43 +156,43 @@ export function TouchControls({
         onTouchStart={handleLookStart}
       />
 
-      {/* Top Header Bar during active tour */}
-      <div className="pointer-events-auto absolute top-4 left-4 right-4 flex items-center justify-between z-50">
+      {/* Top Header Bar during active tour (iOS Safe Area top aware) */}
+      <div className="pointer-events-auto absolute top-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:top-4 left-3 right-3 sm:left-4 sm:right-4 flex items-center justify-between z-50">
         {/* Admin Link Button */}
         <a
           href="/admin"
-          className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/70 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md hover:bg-black/90 transition-colors shadow-xl"
+          className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/70 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold text-white backdrop-blur-md hover:bg-black/90 transition-colors shadow-xl"
         >
-          <ShieldCheck className="h-4 w-4 text-primary" />
+          <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
           <span>Admin Panel</span>
         </a>
 
         {/* Right Action Group: Mode Switcher & Exit */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Mode Switcher: Joystick vs Buttons */}
           <div className="flex rounded-lg border border-white/20 bg-black/60 p-0.5 backdrop-blur-md">
             <button
               onClick={() => setControlMode("joystick")}
-              className={`flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+              className={`flex items-center gap-1 rounded-md px-2 py-1 sm:px-2.5 sm:py-1.5 text-[10px] sm:text-[11px] font-medium transition-colors ${
                 controlMode === "joystick"
                   ? "bg-primary text-primary-foreground font-semibold"
                   : "text-white/70 hover:text-white"
               }`}
               title="Joystick Mode"
             >
-              <Disc className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Joystick</span>
+              <Disc className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+              <span>Joystick</span>
             </button>
             <button
               onClick={() => setControlMode("buttons")}
-              className={`flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+              className={`flex items-center gap-1 rounded-md px-2 py-1 sm:px-2.5 sm:py-1.5 text-[10px] sm:text-[11px] font-medium transition-colors ${
                 controlMode === "buttons"
                   ? "bg-primary text-primary-foreground font-semibold"
                   : "text-white/70 hover:text-white"
               }`}
               title="Button Navigation (D-Pad)"
             >
-              <Gamepad2 className="h-3.5 w-3.5" />
+              <Gamepad2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               <span>Buttons</span>
             </button>
           </div>
@@ -201,33 +201,33 @@ export function TouchControls({
           {onExit && (
             <button
               onClick={onExit}
-              className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/60 px-3 py-2 text-xs font-medium text-white backdrop-blur-md active:bg-black/80 transition-colors shadow-lg"
+              className="flex items-center gap-1 rounded-lg border border-white/20 bg-black/60 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-medium text-white backdrop-blur-md active:bg-black/80 transition-colors shadow-lg"
             >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Exit</span>
+              <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span>Exit</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Movement Controls (Bottom Left) */}
-      <div className="pointer-events-auto absolute bottom-6 left-5">
+      {/* Movement Controls (Bottom Left - iOS Safe Area Aware) */}
+      <div className="pointer-events-auto absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 left-3 sm:left-5 z-50">
         {controlMode === "joystick" ? (
           <div
             ref={joystickContainerRef}
             onTouchStart={handleJoystickStart}
-            className="relative flex h-32 w-32 items-center justify-center rounded-full border-2 border-white/40 bg-black/40 backdrop-blur-md shadow-2xl"
+            className="relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-full border-2 border-white/40 bg-black/40 backdrop-blur-md shadow-2xl"
           >
             {/* Inner Knob */}
             <div
-              className={`h-12 w-12 rounded-full border border-white/60 bg-white/40 shadow-inner transition-transform duration-75 ${
+              className={`h-10 w-10 sm:h-12 sm:w-12 rounded-full border border-white/60 bg-white/40 shadow-inner transition-transform duration-75 ${
                 joystickActive ? "scale-110 bg-white/70" : ""
               }`}
               style={{
                 transform: `translate(${joystickPos.x}px, ${joystickPos.y}px)`,
               }}
             />
-            <div className="pointer-events-none absolute text-[10px] uppercase font-bold text-white/40 tracking-wider">
+            <div className="pointer-events-none absolute text-[9px] sm:text-[10px] uppercase font-bold text-white/40 tracking-wider">
               Move
             </div>
           </div>
@@ -236,24 +236,24 @@ export function TouchControls({
         )}
       </div>
 
-      {/* Rotation Wheel & Examine Button (Bottom Right) */}
-      <div className="pointer-events-auto absolute bottom-6 right-5 flex items-end gap-3">
+      {/* Rotation Wheel & Examine Button (Bottom Right - iOS Safe Area Aware) */}
+      <div className="pointer-events-auto absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 right-3 sm:right-5 flex items-end gap-2 sm:gap-3 z-50">
         {/* Right Side Rotation Wheel for View Look */}
         <RotationWheel onRotate={onRotate} />
 
         {/* Action Button for Examining Artwork */}
         {hasActiveArtwork && onExamine && (
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex flex-col items-end gap-1.5 sm:gap-2">
             {activeArtworkTitle && (
-              <div className="max-w-[160px] rounded-md bg-black/75 px-2.5 py-1 text-[11px] font-medium text-white/90 truncate backdrop-blur-sm border border-white/10 shadow-md">
+              <div className="max-w-[130px] sm:max-w-[160px] rounded-md bg-black/75 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-medium text-white/90 truncate backdrop-blur-sm border border-white/10 shadow-md">
                 {activeArtworkTitle}
               </div>
             )}
             <button
               onClick={onExamine}
-              className="flex items-center gap-2 rounded-full border border-primary/40 bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-2xl active:scale-95 transition-transform"
+              className="flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/40 bg-primary px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-2xl active:scale-95 transition-transform"
             >
-              <Eye className="h-5 w-5" />
+              <Eye className="h-4 w-4 sm:h-5 sm:w-5" />
               <span>Examine 3D</span>
             </button>
           </div>

@@ -137,7 +137,7 @@ export default function MuseumExperience() {
   }, [])
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-[#c9c4ba]">
+    <div className="relative h-[100dvh] h-screen w-full overflow-hidden bg-[#c9c4ba]">
       <Canvas
         shadows
         camera={{ fov: 70, near: 0.1, far: 100, position: [0, 1.6, 18] }}
